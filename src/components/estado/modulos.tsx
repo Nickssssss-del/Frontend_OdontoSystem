@@ -560,6 +560,7 @@ export function SeccionWeb({ d }: { d: EstadoWeb }) {
   const totalCel = d.versiones_app.reduce((s, x) => s + x.celulares, 0);
   const viejos = d.versiones_app.filter((x) => !x.actual).reduce((s, x) => s + x.celulares, 0);
   const totalErrores = d.errores.reduce((s, e) => s + e.veces, 0);
+  const conVersiones = d.versiones_app.length > 0;
 
   return (
     <>
@@ -586,15 +587,25 @@ export function SeccionWeb({ d }: { d: EstadoWeb }) {
         />
         <Kpi
           etiqueta="App Android"
-          valor={String(totalCel)}
+          valor={conVersiones ? String(totalCel) : "—"}
           tono="neutro"
-          nota="Celulares con la app registrada."
+          nota={
+            conVersiones
+              ? "Celulares con la app registrada."
+              : "La app todavía no informa su versión."
+          }
         />
         <Kpi
           etiqueta="Con versión vieja"
-          valor={String(viejos)}
-          tono={viejos ? "alerta" : "ok"}
-          nota={viejos ? "No reciben las últimas mejoras." : "Todos tienen la última versión."}
+          valor={conVersiones ? String(viejos) : "—"}
+          tono={!conVersiones ? "neutro" : viejos ? "alerta" : "ok"}
+          nota={
+            !conVersiones
+              ? "Aparece cuando la app informe su versión."
+              : viejos
+                ? "No reciben las últimas mejoras."
+                : "Todos tienen la última versión."
+          }
         />
       </Indicadores>
       <Rejilla>
@@ -632,28 +643,34 @@ export function SeccionWeb({ d }: { d: EstadoWeb }) {
           titulo="Páginas más visitadas · 7 días"
           subtitulo="La barra es cuántas visitas tuvo; a la derecha, cuánto tardó en cargar."
         >
-          <div className="flex flex-col gap-3">
-            {d.paginas.map((p) => (
-              <BarraHorizontal
-                key={p.ruta}
-                etiqueta={<span className="font-mono text-[13px]">{p.ruta}</span>}
-                derecha={
-                  <>
-                    {p.visitas} ·{" "}
-                    <span
-                      className={
-                        p.carga_ms > 2500 ? "text-panel-alerta-texto" : "text-panel-ok-texto"
-                      }
-                    >
-                      {segundos(p.carga_ms)}
-                    </span>
-                  </>
-                }
-                proporcion={p.visitas / maxVisitas}
-                color="#f9a8d4"
-              />
-            ))}
-          </div>
+          {d.paginas.length ? (
+            <div className="flex flex-col gap-3">
+              {d.paginas.map((p) => (
+                <BarraHorizontal
+                  key={p.ruta}
+                  etiqueta={<span className="font-mono text-[13px]">{p.ruta}</span>}
+                  derecha={
+                    <>
+                      {p.visitas} ·{" "}
+                      <span
+                        className={
+                          p.carga_ms > 2500 ? "text-panel-alerta-texto" : "text-panel-ok-texto"
+                        }
+                      >
+                        {segundos(p.carga_ms)}
+                      </span>
+                    </>
+                  }
+                  proporcion={p.visitas / maxVisitas}
+                  color="#f9a8d4"
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 text-sm text-panel-texto/85">
+              Todavía no hay visitas medidas esta semana.
+            </p>
+          )}
         </Tarjeta>
       </Rejilla>
       <Rejilla>
@@ -690,18 +707,24 @@ export function SeccionWeb({ d }: { d: EstadoWeb }) {
           titulo="Versiones de la app instaladas"
           subtitulo="Celulares registrados según la versión que tienen."
         >
-          <div className="flex flex-col gap-3">
-            {d.versiones_app.map((x) => (
-              <BarraHorizontal
-                key={x.version}
-                etiqueta={<span className="font-mono">{x.version}</span>}
-                derecha={`${x.celulares} · ${x.actual ? "actual" : "vieja"}`}
-                proporcion={totalCel ? x.celulares / totalCel : 0}
-                color={x.actual ? COLOR.ok : COLOR.alerta}
-                alto={18}
-              />
-            ))}
-          </div>
+          {conVersiones ? (
+            <div className="flex flex-col gap-3">
+              {d.versiones_app.map((x) => (
+                <BarraHorizontal
+                  key={x.version}
+                  etiqueta={<span className="font-mono">{x.version}</span>}
+                  derecha={`${x.celulares} · ${x.actual ? "actual" : "vieja"}`}
+                  proporcion={totalCel ? x.celulares / totalCel : 0}
+                  color={x.actual ? COLOR.ok : COLOR.alerta}
+                  alto={18}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 text-sm text-panel-texto/85">
+              La app todavía no envía su versión al registrarse; cuando lo haga, aparecerá aquí.
+            </p>
+          )}
         </Tarjeta>
       </Rejilla>
       <Responsable nombre="Nicole" />
@@ -749,7 +772,7 @@ export function SeccionNotificaciones({ d }: { d: EstadoNotificaciones }) {
           etiqueta="Constancias PDF"
           valor={String(d.constancias)}
           tono="neutro"
-          nota={`Generadas en ${d.ventana_dias} días`}
+          nota={`Pagos verificados en ${d.ventana_dias} días: cada uno tiene su PDF`}
         />
       </Indicadores>
       <Tarjeta
@@ -836,7 +859,10 @@ export function SeccionNotificaciones({ d }: { d: EstadoNotificaciones }) {
               </QuePaso>
             </>
           ) : (
-            <p className="m-0 text-sm text-panel-texto/85">Todavía no hay un análisis cargado.</p>
+            <p className="m-0 text-sm text-panel-texto/85">
+              El análisis lo hace GitHub Actions en cada cambio (workflow «Seguridad»): el resultado
+              está en la pestaña Actions del repositorio del backend.
+            </p>
           )}
         </Tarjeta>
       </Rejilla>
