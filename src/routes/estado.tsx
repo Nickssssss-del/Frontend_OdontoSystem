@@ -1,11 +1,22 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { LogOut, Menu, RefreshCw, ShieldCheck, X } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  CircleAlert,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  LogIn,
+  LogOut,
+  Menu,
+  PlayCircle,
+  RefreshCw,
+  ShieldCheck,
+  User,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BOTON_PRIMARIO, CAMPO, ETIQUETA_CAMPO } from "@/components/estado/estilos";
 import {
   SinAcceso,
   SinBackend,
@@ -794,54 +805,156 @@ function Acceso({
 }) {
   const [usuario, setUsuario] = React.useState("");
   const [clave, setClave] = React.useState("");
+  const [verClave, setVerClave] = React.useState(false);
+  const [entrando, setEntrando] = React.useState(false);
+  const completo = usuario.trim() !== "" && clave !== "";
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden />
-            Estado del sistema
-          </CardTitle>
-          <CardDescription>Acceso solo para el equipo de OdontoSystem.</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-panel p-4 font-sans text-panel-texto">
+      {/* Fondo: rejilla tenue y dos halos, igual que el tablero */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:linear-gradient(rgb(103_232_249/0.06)_1px,transparent_1px),linear-gradient(90deg,rgb(103_232_249/0.06)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[620px] -translate-x-1/2 rounded-full bg-panel-boton/15 blur-[120px]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-48 right-[-120px] h-[360px] w-[460px] rounded-full bg-panel-acento/10 blur-[120px]"
+      />
+
+      <div className="relative w-full max-w-[400px]">
+        <div className="mb-7 flex flex-col items-center text-center">
+          <img
+            src="/odontosystem-logo.png"
+            alt=""
+            width={64}
+            height={64}
+            className="h-16 w-16 rounded-full shadow-[0_0_36px_rgba(45,212,191,0.5)]"
+          />
+          <p className="m-0 mt-4 font-display text-2xl font-bold text-panel-claro">OdontoSystem</p>
+          <p className="m-0 mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-panel-acento">
+            Centro de control
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-panel-borde bg-panel-tarjeta/85 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur sm:p-7">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-panel-boton/15 text-panel-acento">
+              <ShieldCheck className="h-5 w-5" aria-hidden />
+            </span>
+            <div>
+              <h1 className="m-0 font-display text-lg font-semibold text-panel-claro">
+                Estado del sistema
+              </h1>
+              <p className="m-0 mt-1 text-sm text-panel-suave">
+                Acceso solo para el equipo de OdontoSystem.
+              </p>
+            </div>
+          </div>
+
           <form
-            className="space-y-4"
+            className="mt-6 flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (usuario.trim() && clave) onEntrar(btoa(`${usuario.trim()}:${clave}`));
+              if (!completo) return;
+              setEntrando(true);
+              onEntrar(btoa(`${usuario.trim()}:${clave}`));
             }}
           >
-            <div className="space-y-1.5">
-              <Label htmlFor="usuario">Usuario</Label>
-              <Input
-                id="usuario"
-                autoComplete="username"
-                value={usuario}
-                onChange={(e) => setUsuario(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="clave">Contraseña</Label>
-              <Input
-                id="clave"
-                type="password"
-                autoComplete="current-password"
-                value={clave}
-                onChange={(e) => setClave(e.target.value)}
-              />
-            </div>
+            <label className={ETIQUETA_CAMPO}>
+              Usuario
+              <span className="relative">
+                <User
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-panel-tenue"
+                  aria-hidden
+                />
+                <input
+                  className={cn(CAMPO, "pl-9")}
+                  autoComplete="username"
+                  autoFocus
+                  spellCheck={false}
+                  value={usuario}
+                  onChange={(e) => setUsuario(e.target.value)}
+                />
+              </span>
+            </label>
+
+            <label className={ETIQUETA_CAMPO}>
+              Contraseña
+              <span className="relative">
+                <KeyRound
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-panel-tenue"
+                  aria-hidden
+                />
+                <input
+                  className={cn(CAMPO, "pr-11 pl-9")}
+                  type={verClave ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={clave}
+                  onChange={(e) => setClave(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-panel-tenue transition hover:text-panel-claro focus-visible:outline-2 focus-visible:outline-panel-acento"
+                  aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={verClave}
+                  onClick={() => setVerClave((v) => !v)}
+                >
+                  {verClave ? (
+                    <EyeOff className="h-4 w-4" aria-hidden />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden />
+                  )}
+                </button>
+              </span>
+            </label>
+
             {error ? (
-              <p className="text-sm text-destructive" role="alert">
+              <p
+                className="m-0 flex items-start gap-2 rounded-xl border border-panel-critico/30 bg-panel-critico/10 px-3 py-2.5 text-sm text-panel-critico-texto"
+                role="alert"
+              >
+                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 {error}
               </p>
             ) : null}
-            <Button type="submit" className="w-full" disabled={!usuario.trim() || !clave}>
-              Entrar
-            </Button>
+
+            <button
+              type="submit"
+              className={cn(BOTON_PRIMARIO, "mt-1 w-full")}
+              disabled={!completo || entrando}
+            >
+              {entrando ? (
+                <RefreshCw className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <LogIn className="h-4 w-4" aria-hidden />
+              )}
+              {entrando ? "Entrando…" : "Entrar"}
+            </button>
           </form>
-        </CardContent>
-      </Card>
+
+          <div className="mt-6 flex items-center gap-3 text-[11px] uppercase tracking-[0.14em] text-panel-tenue">
+            <span className="h-px flex-1 bg-panel-borde" />o
+            <span className="h-px flex-1 bg-panel-borde" />
+          </div>
+
+          <a
+            href="/estado?demo=1"
+            className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-panel-borde text-sm font-medium text-panel-texto transition hover:border-panel-acento/40 hover:text-panel-claro focus-visible:outline-2 focus-visible:outline-panel-acento"
+          >
+            <PlayCircle className="h-4 w-4 text-panel-acento" aria-hidden />
+            Ver modo demostración
+          </a>
+        </div>
+
+        <p className="m-0 mt-5 flex items-center justify-center gap-1.5 text-xs text-panel-tenue">
+          <Lock className="h-3.5 w-3.5" aria-hidden />
+          Conexión cifrada · la sesión se cierra al cerrar la pestaña
+        </p>
+      </div>
     </main>
   );
 }
