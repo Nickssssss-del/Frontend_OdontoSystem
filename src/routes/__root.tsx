@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppStateProvider } from "../lib/app-state";
 import { Toaster } from "../components/ui/sonner";
 import { AvisosSistema } from "../components/AvisosSistema";
+import { iniciarTelemetria, reportarError } from "../lib/telemetria";
 
 function NotFoundComponent() {
   return (
@@ -42,6 +43,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error as Error, { boundary: "tanstack_root_error_component" });
+    reportarError(error);
   }, [error]);
 
   return (
@@ -132,6 +134,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Velocidad y errores que ven los usuarios, para el panel de estado (solo en producción).
+  useEffect(() => {
+    iniciarTelemetria();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
