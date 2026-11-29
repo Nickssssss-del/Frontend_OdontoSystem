@@ -10,7 +10,7 @@
  *   nuevo a /api/auth/refresh y repite la llamada una vez.
  */
 
-const API_URL = (
+export const API_URL = (
   import.meta.env["VITE_API_URL"] ?? "https://odontosystem-production.up.railway.app"
 ).replace(/\/+$/, "");
 
