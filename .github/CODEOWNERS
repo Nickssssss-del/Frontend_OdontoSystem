@@ -1,0 +1,8 @@
+# Quién revisa cada parte del frontend web. GitHub pide su revisión automáticamente en los PR que la tocan.
+# Responsables: Nicole (@Nickssssss-del) frontend, UI/UX y app; Luana (@Luaaa7) panel de estado del equipo.
+
+*                          @Nickssssss-del
+
+/src/routes/estado.tsx     @Luaaa7
+/src/components/estado/    @Luaaa7
+/src/lib/estado.ts         @Luaaa7

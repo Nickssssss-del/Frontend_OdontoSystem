@@ -359,3 +359,30 @@ body {
     font-size: 16px;
   }
 }
+
+/*
+ * Panel de estado (/estado): tema oscuro propio, solo lo ve el equipo.
+ * Tokens aparte para no mezclar sus colores con los de la app de pacientes.
+ */
+@theme {
+  --color-panel: #050b12;
+  --color-panel-tarjeta: #0a1520;
+  --color-panel-hundido: #07111a;
+  --color-panel-borde: rgb(103 232 249 / 0.13);
+  --color-panel-texto: #e2e8f0;
+  --color-panel-claro: #f8fafc;
+  --color-panel-suave: #a7b8c8;
+  --color-panel-tenue: #8fa3b5;
+  --color-panel-acento: #67e8f9;
+  --color-panel-acento-claro: #a5f3fc;
+  --color-panel-boton: #2dd4bf;
+  --color-panel-boton-texto: #042f2e;
+  --color-panel-teal: #0f9488;
+  --color-panel-ok: #34d399;
+  --color-panel-ok-texto: #6ee7b7;
+  --color-panel-alerta: #fbbf24;
+  --color-panel-alerta-texto: #fcd34d;
+  --color-panel-critico: #f43f5e;
+  --color-panel-critico-texto: #fda4af;
+  --color-panel-gris: #64748b;
+}
