@@ -21,6 +21,7 @@ type Evento =
   | { tipo: "error"; ruta: string; mensaje: string };
 
 let iniciada = false;
+let medirVelocidad = true;
 const enviados = new Set<string>();
 
 /** Arma el evento de velocidad; null si no se midió nada. Separado para poder probarlo. */
@@ -69,6 +70,11 @@ function activa() {
     import.meta.env.PROD &&
     !window.location.pathname.startsWith("/estado")
   );
+}
+
+/** La página 404 no manda su velocidad: rutas inventadas (bots, enlaces rotos) ensuciarían la lista de páginas. */
+export function noMedirEstaPagina() {
+  medirVelocidad = false;
 }
 
 /** Para los errores que atrapa la pantalla de error de la app (no llegan a window.onerror). */
@@ -122,6 +128,7 @@ export function iniciarTelemetria() {
   const despedirse = (forzar: boolean) => {
     if (mandado || (!forzar && document.visibilityState !== "hidden")) return;
     mandado = true;
+    if (!medirVelocidad) return;
     const evento = eventoVitals(ruta, { lcp, inp, cls });
     if (evento) enviar(evento);
   };

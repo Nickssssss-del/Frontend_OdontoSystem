@@ -95,9 +95,11 @@ function useCerrarSesion() {
 function PatientHeader() {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = React.useState(false);
-  const { usuario } = useAppState();
+  const { usuario, sesionLeida } = useAppState();
   const salir = useCerrarSesion();
   const nombre = usuario?.nombre ?? "Paciente";
+  // Sin sesión (el catálogo es público) no se muestra un perfil «Paciente» falso, sino el botón para entrar
+  const sinSesion = sesionLeida && !usuario;
 
   const navLinks = [
     { to: "/paciente/catalogo", label: "Buscar dentista", icon: Search },
@@ -151,63 +153,71 @@ function PatientHeader() {
 
         {/* Right Section: Notifications + Profile */}
         <div className="ml-auto flex items-center gap-4">
-          <NotificacionesPanel
-            open={notificacionesOpen}
-            onOpenChange={setNotificacionesOpen}
-            side="bottom"
-            align="end"
-          >
-            <button
-              type="button"
-              onClick={() => setNotificacionesOpen((v) => !v)}
-              aria-label="Notificaciones"
-              aria-expanded={notificacionesOpen}
-              className="relative rounded-full p-2 hover:bg-muted transition-colors"
-            >
-              <Bell className="size-5" />
-              {notificacionesOpen && (
-                <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />
-              )}
-            </button>
-          </NotificacionesPanel>
+          {sinSesion ? (
+            <Button asChild size="sm" className="rounded-full">
+              <Link to="/">Iniciar sesión</Link>
+            </Button>
+          ) : (
+            <>
+              <NotificacionesPanel
+                open={notificacionesOpen}
+                onOpenChange={setNotificacionesOpen}
+                side="bottom"
+                align="end"
+              >
+                <button
+                  type="button"
+                  onClick={() => setNotificacionesOpen((v) => !v)}
+                  aria-label="Notificaciones"
+                  aria-expanded={notificacionesOpen}
+                  className="relative rounded-full p-2 hover:bg-muted transition-colors"
+                >
+                  <Bell className="size-5" />
+                  {notificacionesOpen && (
+                    <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />
+                  )}
+                </button>
+              </NotificacionesPanel>
 
-          {/* Profile Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2">
-                <div className="size-8 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-sm font-semibold text-primary-foreground">
-                  {iniciales(nombre)}
-                </div>
-                <span className="hidden sm:inline text-sm">{nombreCorto(nombre)}</span>
-                <ChevronDown className="size-4 opacity-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem asChild>
-                <Link to="/paciente/perfil">
-                  <User className="size-4 mr-2" />
-                  Mi perfil
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/paciente/configuracion">
-                  <Settings className="size-4 mr-2" />
-                  Configuración
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/app">
-                  <Smartphone className="size-4 mr-2" />
-                  App para Android
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive" onSelect={salir}>
-                <LogOut className="size-4 mr-2" />
-                Cerrar sesión
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              {/* Profile Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <div className="size-8 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-sm font-semibold text-primary-foreground">
+                      {iniciales(nombre)}
+                    </div>
+                    <span className="hidden sm:inline text-sm">{nombreCorto(nombre)}</span>
+                    <ChevronDown className="size-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link to="/paciente/perfil">
+                      <User className="size-4 mr-2" />
+                      Mi perfil
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/paciente/configuracion">
+                      <Settings className="size-4 mr-2" />
+                      Configuración
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/app">
+                      <Smartphone className="size-4 mr-2" />
+                      App para Android
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-destructive" onSelect={salir}>
+                    <LogOut className="size-4 mr-2" />
+                    Cerrar sesión
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
 
           {/* Mobile Menu Button */}
           <button
