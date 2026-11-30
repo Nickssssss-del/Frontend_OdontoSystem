@@ -25,6 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ChatbotWidget } from "@/components/ChatbotWidget";
+import { DescargaApp } from "@/components/DescargaApp";
 import { GoogleBoton } from "@/components/GoogleBoton";
 import { TerminosModal } from "@/components/TerminosModal";
 import { ApiError, authApi, type Sesion } from "@/lib/api";
@@ -599,6 +600,9 @@ function LoginScreen() {
               </CardContent>
             </Card>
           </motion.div>
+
+          {/* App móvil: botón en Android, QR en la computadora, aviso en iPhone */}
+          <DescargaApp className="mt-6" />
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Consulta los{" "}
