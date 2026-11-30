@@ -16,6 +16,7 @@ import {
   MessageSquareWarning,
   LogOut,
   ChevronDown,
+  Smartphone,
 } from "lucide-react";
 import * as React from "react";
 import type { ReactNode } from "react";
@@ -192,6 +193,12 @@ function PatientHeader() {
                 <Link to="/paciente/configuracion">
                   <Settings className="size-4 mr-2" />
                   Configuración
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/app">
+                  <Smartphone className="size-4 mr-2" />
+                  App para Android
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -411,6 +418,12 @@ function DentistSidebar({
               <Link to="/dentist/configuracion">
                 <Settings className="size-4 mr-2" />
                 Configuración
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/app">
+                <Smartphone className="size-4 mr-2" />
+                App para Android
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />

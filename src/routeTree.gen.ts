@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as EstadoRouteImport } from './routes/estado'
 import { Route as OdontologoRouteImport } from './routes/odontologo'
 import { Route as ReclamosRouteImport } from './routes/reclamos'
@@ -35,6 +36,11 @@ import { Route as PacienteDentistaIdRouteImport } from './routes/paciente.dentis
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EstadoRoute = EstadoRouteImport.update({
@@ -146,6 +152,7 @@ const PacienteDentistaIdRoute = PacienteDentistaIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/estado': typeof EstadoRoute
   '/odontologo': typeof OdontologoRouteWithChildren
   '/reclamos': typeof ReclamosRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/estado': typeof EstadoRoute
   '/odontologo': typeof OdontologoRouteWithChildren
   '/reclamos': typeof ReclamosRoute
@@ -195,6 +203,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/estado': typeof EstadoRoute
   '/odontologo': typeof OdontologoRouteWithChildren
   '/reclamos': typeof ReclamosRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app'
     | '/estado'
     | '/odontologo'
     | '/reclamos'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/app'
     | '/estado'
     | '/odontologo'
     | '/reclamos'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/app'
     | '/estado'
     | '/odontologo'
     | '/reclamos'
@@ -294,6 +306,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRoute
   EstadoRoute: typeof EstadoRoute
   OdontologoRoute: typeof OdontologoRouteWithChildren
   ReclamosRoute: typeof ReclamosRoute
@@ -323,6 +336,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/estado': {
@@ -489,6 +509,7 @@ const OdontologoRouteWithChildren = OdontologoRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRoute,
   EstadoRoute: EstadoRoute,
   OdontologoRoute: OdontologoRouteWithChildren,
   ReclamosRoute: ReclamosRoute,
