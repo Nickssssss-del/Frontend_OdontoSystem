@@ -13,7 +13,7 @@ export const URL_APK =
   "https://github.com/Nickssssss-del/APPFRONTENDODONTO/releases/latest/download/OdontoSystem.apk";
 
 /** Versión que se muestra en /app (versionName de android/app/build.gradle). */
-export const VERSION_APP = "1.2";
+export const VERSION_APP = "1.3";
 
 /** Tamaño aproximado del APK firmado; se muestra junto al botón de descarga. */
 export const TAMANO_APK = "10 MB";
