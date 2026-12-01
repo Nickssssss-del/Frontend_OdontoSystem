@@ -22,6 +22,8 @@ type Evento =
 
 let iniciada = false;
 let medirVelocidad = true;
+/** Ruta de la carga que se está midiendo; null hasta que arranca la medición. */
+let rutaMedida: string | null = null;
 const enviados = new Set<string>();
 
 /** Arma el evento de velocidad; null si no se midió nada. Separado para poder probarlo. */
@@ -72,9 +74,19 @@ function activa() {
   );
 }
 
+/**
+ * true si la página actual es la que se está midiendo. La velocidad se mide solo para la primera página de la
+ * visita; si la 404 aparece después (un clic a un enlace roto), esa primera medición es válida y no se descarta.
+ * rutaMedida es null si la 404 se monta antes de que arranque la medición (es la primera página de la visita).
+ */
+export function esLaPaginaMedida(rutaMedida: string | null, rutaActual: string): boolean {
+  return rutaMedida === null || rutaMedida === rutaActual;
+}
+
 /** La página 404 no manda su velocidad: rutas inventadas (bots, enlaces rotos) ensuciarían la lista de páginas. */
 export function noMedirEstaPagina() {
-  medirVelocidad = false;
+  if (typeof window === "undefined") return;
+  if (esLaPaginaMedida(rutaMedida, window.location.pathname)) medirVelocidad = false;
 }
 
 /** Para los errores que atrapa la pantalla de error de la app (no llegan a window.onerror). */
@@ -100,6 +112,7 @@ export function iniciarTelemetria() {
   if (iniciada || !activa() || typeof PerformanceObserver === "undefined") return;
   iniciada = true;
   const ruta = window.location.pathname;
+  rutaMedida = ruta;
   let lcp: number | null = null;
   let inp: number | null = null;
   let cls = 0;

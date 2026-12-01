@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventoVitals, mensajeDeError } from "./telemetria";
+import { esLaPaginaMedida, eventoVitals, mensajeDeError } from "./telemetria";
 
 describe("telemetría de la web", () => {
   it("arma el evento de velocidad con valores redondeados", () => {
@@ -31,5 +31,15 @@ describe("telemetría de la web", () => {
     expect(mensajeDeError({ codigo: 1 })).toBe('{"codigo":1}');
     expect(mensajeDeError(undefined)).toBe("");
     expect(mensajeDeError("a".repeat(500))).toHaveLength(300);
+  });
+
+  it("la 404 como primera página no manda su velocidad", () => {
+    // la 404 puede montarse antes o después de que arranque la medición
+    expect(esLaPaginaMedida(null, "/ruta-que-no-existe")).toBe(true);
+    expect(esLaPaginaMedida("/ruta-que-no-existe", "/ruta-que-no-existe")).toBe(true);
+  });
+
+  it("un enlace roto después de entrar no borra la medición de la primera página", () => {
+    expect(esLaPaginaMedida("/paciente/catalogo", "/enlace-roto")).toBe(false);
   });
 });

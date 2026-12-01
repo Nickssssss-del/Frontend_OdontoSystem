@@ -98,8 +98,9 @@ function PatientHeader() {
   const { usuario, sesionLeida } = useAppState();
   const salir = useCerrarSesion();
   const nombre = usuario?.nombre ?? "Paciente";
-  // Sin sesión (el catálogo es público) no se muestra un perfil «Paciente» falso, sino el botón para entrar
-  const sinSesion = sesionLeida && !usuario;
+  // Mientras se lee la sesión no se muestra nada (evita el destello del perfil «Paciente»).
+  // Sin sesión (el catálogo es público) no se muestra un perfil falso, sino el botón para entrar.
+  const estadoSesion = !sesionLeida ? "leyendo" : usuario ? "con-sesion" : "sin-sesion";
 
   const navLinks = [
     { to: "/paciente/catalogo", label: "Buscar dentista", icon: Search },
@@ -153,7 +154,10 @@ function PatientHeader() {
 
         {/* Right Section: Notifications + Profile */}
         <div className="ml-auto flex items-center gap-4">
-          {sinSesion ? (
+          {estadoSesion === "leyendo" ? (
+            // Mismo ancho aproximado que el perfil para que el menú no salte al terminar de leer
+            <div className="h-9 w-24" aria-hidden />
+          ) : estadoSesion === "sin-sesion" ? (
             <Button asChild size="sm" className="rounded-full">
               <Link to="/">Iniciar sesión</Link>
             </Button>
