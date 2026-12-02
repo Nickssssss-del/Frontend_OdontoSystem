@@ -199,3 +199,20 @@ export function cuerpoHistoria(
 export function historiaQuedoRegistrada(exito: boolean): boolean {
   return exito;
 }
+
+/**
+ * Si el odontólogo puede cancelar esta cita (igual que CitaService.cancelar del backend): pagada y por confirmar o
+ * confirmada, y antes de su hora de inicio. Al cancelarla el odontólogo, el depósito siempre se devuelve.
+ */
+export function puedeCancelarCita(
+  status: AppointmentStatus,
+  inicioIso: string,
+  ahoraMs: number,
+): boolean {
+  if (status !== "VERIFYING" && status !== "CONFIRMED") return false;
+  const inicio = Date.parse(inicioIso);
+  return Number.isFinite(inicio) && inicio > ahoraMs;
+}
+
+/** Máximo de caracteres del motivo (CancelacionRequest.motivo, @Size(max = 500)). */
+export const MOTIVO_CANCELACION_MAX = 500;

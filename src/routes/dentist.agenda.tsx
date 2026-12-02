@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
+import { CalendarX2, ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { AccionesCitaDentista } from "@/components/odontologo/AccionesCitaDentista";
@@ -13,8 +13,14 @@ import {
   decisionInasistencia,
   liberarOperacion,
   mensajeTransicion,
+  MOTIVO_CANCELACION_MAX,
+  puedeCancelarCita,
   reservarOperacion,
 } from "@/lib/atencion-cita";
+import { fechaLarga } from "@/lib/odontologos";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { detalleDeError } from "@/components/perfil/perfilUtils";
 import {
   historiaConsultable,
@@ -63,12 +69,22 @@ const statusColors = {
 } as const;
 
 function DentistAgenda() {
-  const { usuario, agenda, citasCargando, confirmarCita, completarCita, marcarInasistencia } =
-    useAppState();
+  const {
+    usuario,
+    agenda,
+    citasCargando,
+    confirmarCita,
+    cancelarCitaDentista,
+    completarCita,
+    marcarInasistencia,
+  } = useAppState();
   const [viewMode, setViewMode] = React.useState<ViewMode>("day");
   const [currentDate, setCurrentDate] = React.useState(() => new Date());
   const [operandoId, setOperandoId] = React.useState<string | null>(null);
   const [ausenciaPara, setAusenciaPara] = React.useState<Appointment | null>(null);
+  // Cancelar una sola cita (antes solo existía «No atiendo hoy», que cancela todas las del día)
+  const [cancelarPara, setCancelarPara] = React.useState<Appointment | null>(null);
+  const [motivoCancelacion, setMotivoCancelacion] = React.useState("");
   const [historiaPara, setHistoriaPara] = React.useState<Appointment | null>(null);
   const [historiasRegistradas, setHistoriasRegistradas] = React.useState<ReadonlySet<string>>(
     () => new Set(),
@@ -205,6 +221,33 @@ function DentistAgenda() {
     }
   };
 
+  const abrirCancelacion = (cita: Appointment) => {
+    setMotivoCancelacion("");
+    setCancelarPara(cita);
+  };
+
+  const confirmarCancelacion = async () => {
+    const cita = cancelarPara;
+    if (!cita) return;
+    if (!puedeCancelarCita(cita.status, cita.inicio, Date.now())) {
+      setCancelarPara(null);
+      toast.info("Esta cita ya no se puede cancelar.");
+      return;
+    }
+    if (!iniciar(cita.id)) return;
+    try {
+      await cancelarCitaDentista(cita.id, motivoCancelacion);
+      setCancelarPara(null);
+      toast.success("Cita cancelada", {
+        description: `${cita.patient} · ${cita.time}. Se le devuelve el depósito y le avisamos por correo y notificación.`,
+      });
+    } catch {
+      // El contexto avisa el error y la cita sigue como estaba.
+    } finally {
+      terminar(cita.id);
+    }
+  };
+
   const tarjeta = (appointment: Appointment) => (
     <div className="space-y-1">
       <p className="font-semibold text-sm">{appointment.patient}</p>
@@ -224,6 +267,18 @@ function DentistAgenda() {
         >
           {operandoId === appointment.id && <Loader2 className="size-4 animate-spin" />}
           Confirmar cita
+        </Button>
+      )}
+      {puedeCancelarCita(appointment.status, appointment.inicio, Date.now()) && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={operandoId === appointment.id}
+          onClick={() => abrirCancelacion(appointment)}
+        >
+          <CalendarX2 className="size-4" />
+          Cancelar cita
         </Button>
       )}
       <AccionesCitaDentista
@@ -630,6 +685,55 @@ function DentistAgenda() {
               }}
             >
               Registrar inasistencia
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={cancelarPara !== null}
+        onOpenChange={(abierto) => !abierto && setCancelarPara(null)}
+      >
+        <AlertDialogContent className="w-[calc(100%-2rem)]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {cancelarPara ? `¿Cancelar la cita de ${cancelarPara.patient}?` : "Cancelar cita"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {cancelarPara
+                ? `${cancelarPara.service} · ${fechaLarga(cancelarPara.date)}, ${cancelarPara.time}. Solo se cancela esta cita. Se le devuelve el depósito completo y le avisamos por correo y notificación.`
+                : "Solo se cancela esta cita."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="motivo-cancelacion">Motivo para el paciente (opcional)</Label>
+            <Textarea
+              id="motivo-cancelacion"
+              value={motivoCancelacion}
+              maxLength={MOTIVO_CANCELACION_MAX}
+              placeholder="Ej.: tuve una emergencia; escríbeme para reprogramar."
+              onChange={(e) => setMotivoCancelacion(e.target.value)}
+            />
+            <p className="text-right text-xs text-muted-foreground">
+              {motivoCancelacion.length}/{MOTIVO_CANCELACION_MAX}
+            </p>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelarPara !== null && operandoId === cancelarPara.id}>
+              Volver
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              disabled={!cancelarPara || operandoId === cancelarPara.id}
+              onClick={(event) => {
+                event.preventDefault();
+                void confirmarCancelacion();
+              }}
+            >
+              {cancelarPara && operandoId === cancelarPara.id && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              Cancelar esta cita
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
