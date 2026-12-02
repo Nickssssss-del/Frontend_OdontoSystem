@@ -18,6 +18,10 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { CargandoSesion } from "@/components/CargandoSesion";
 import { AccionesCita } from "@/components/paciente/AccionesCita";
+import {
+  AvisoPropuesta,
+  ResponderPropuestaDialog,
+} from "@/components/paciente/ResponderPropuestaDialog";
 import { useAppState } from "@/lib/app-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -34,11 +38,13 @@ import {
 import {
   ApiError,
   citasApi,
+  propuestasApi,
   resenasApi,
   usuariosApi,
   type Cita,
   type CitaPorResenar,
   type EstadoCita,
+  type PropuestaCambio,
   type ReputacionPaciente,
 } from "@/lib/api";
 import { soles } from "@/lib/mock-data";
@@ -119,6 +125,30 @@ function PacientePanel() {
   const [reputacion, setReputacion] = React.useState<ReputacionPaciente | null>(null);
   const [errorReputacion, setErrorReputacion] = React.useState(false);
   const [recargar, setRecargar] = React.useState(0);
+  // Cambios de horario que propuso el odontólogo y esperan respuesta (por id de cita)
+  const [propuestas, setPropuestas] = React.useState<ReadonlyMap<string, PropuestaCambio>>(
+    () => new Map(),
+  );
+  const [aResponder, setAResponder] = React.useState<PropuestaCambio | null>(null);
+
+  React.useEffect(() => {
+    if (!esPaciente) return;
+    let vigente = true;
+    propuestasApi
+      .delPaciente()
+      .then((lista) => {
+        if (!vigente) return;
+        const abiertas = lista.filter(
+          (p) => p.estado === "PENDIENTE" && Date.parse(p.vence_en) > Date.now(),
+        );
+        setPropuestas(new Map(abiertas.map((p) => [p.cita_id, p])));
+      })
+      // Secundario: si falla, el panel se muestra igual sin el aviso
+      .catch(() => vigente && setPropuestas(new Map()));
+    return () => {
+      vigente = false;
+    };
+  }, [esPaciente, recargar]);
 
   React.useEffect(() => {
     if (!esPaciente) {
@@ -320,6 +350,8 @@ function PacientePanel() {
                       key={c.id}
                       cita={c}
                       resaltada={c.id === citaResaltada}
+                      propuesta={propuestas.get(c.id)}
+                      onVerPropuesta={setAResponder}
                       onCambio={() => setRecargar((n) => n + 1)}
                       onCancelada={(actualizada) =>
                         setCitas((prev) =>
@@ -331,6 +363,12 @@ function PacientePanel() {
                 )}
               </CardContent>
             </Card>
+
+            <ResponderPropuestaDialog
+              propuesta={aResponder}
+              onClose={() => setAResponder(null)}
+              onRespondida={() => setRecargar((n) => n + 1)}
+            />
 
             {/* Por calificar */}
             {porResenar.length > 0 && (
@@ -513,10 +551,15 @@ function PacientePanel() {
 function CitaProxima({
   cita,
   resaltada = false,
+  propuesta,
+  onVerPropuesta,
   onCancelada,
   onCambio,
 }: {
   cita: Cita;
+  /** Propuesta de cambio del odontólogo que espera tu respuesta. */
+  propuesta?: PropuestaCambio | undefined;
+  onVerPropuesta: (p: PropuestaCambio) => void;
   /** Llega desde «Ver detalles de la cita» tras pagar: se marca y se desplaza hasta ella (OBS-05). */
   resaltada?: boolean;
   onCancelada: (c: Cita) => void;
@@ -589,6 +632,12 @@ function CitaProxima({
           </p>
         </div>
       </div>
+
+      {propuesta && (
+        <div className="mt-3">
+          <AvisoPropuesta propuesta={propuesta} onVer={() => onVerPropuesta(propuesta)} />
+        </div>
+      )}
 
       {cita.estado === "PENDIENTE_PAGO" && cita.pagar_antes_de && (
         <p className="mt-3 rounded-lg bg-warning/10 p-2 text-xs text-warning-foreground">
