@@ -1,4 +1,5 @@
 import * as React from "react";
+import { reprogramacionesUsadas } from "@/lib/reprogramacion";
 import { CalendarClock, FileDown, Loader2, Star, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -61,8 +62,11 @@ export function AccionesCita({
   onCambio,
   yaResenada,
   sinCancelar = false,
+  citas = [],
 }: {
   cita: Cita;
+  /** Todas las citas del paciente: para saber si un cambio anterior fue una propuesta del odontólogo. */
+  citas?: readonly Cita[];
   onCambio?: () => void;
   /**
    * true cuando la tarjeta ya tiene su propio «Cancelar cita» (con el aviso de reembolso):
@@ -85,10 +89,11 @@ export function AccionesCita({
     cita.estado === "CONFIRMADA" && ahora >= inicio + 15 * 60_000 && ahora <= fin + 72 * 3_600_000;
   const duranteLaCita = ahora <= fin + 2 * 3_600_000;
   // RF05: solo citas pagadas, con 24 h o más de anticipación y una sola vez por cita.
+  // Un cambio que propuso el odontólogo y el paciente aceptó no gasta esa vez.
   const puedeReprogramar =
     (cita.estado === "CONFIRMADA" || cita.estado === "PENDIENTE_CONFIRMACION") &&
     inicio - ahora >= 24 * 3_600_000 &&
-    !cita.cita_origen_id;
+    reprogramacionesUsadas(cita, citas) === 0;
   const plazoApelacion = fin + 7 * 24 * 3_600_000;
   const puedeApelar = !apelacion && ahora <= plazoApelacion;
   const [reprogramar, setReprogramar] = React.useState<{
