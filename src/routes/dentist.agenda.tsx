@@ -1,13 +1,22 @@
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { CalendarX2, ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarX2,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Loader2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { AccionesCitaDentista } from "@/components/odontologo/AccionesCitaDentista";
 import { RegistrarHistoriaDialog } from "@/components/odontologo/RegistrarHistoriaDialog";
+import { ProponerHorarioDialog } from "@/components/odontologo/ProponerHorarioDialog";
+import { puedeProponerCambio } from "@/lib/propuesta-cambio";
 import { useAppState, statusLabel, type Appointment } from "@/lib/app-state";
-import { miPerfilApi } from "@/lib/api";
+import { miPerfilApi, propuestasApi, type PropuestaCambio } from "@/lib/api";
 import {
   accionesDeCita,
   decisionInasistencia,
@@ -17,7 +26,7 @@ import {
   puedeCancelarCita,
   reservarOperacion,
 } from "@/lib/atencion-cita";
-import { fechaLarga } from "@/lib/odontologos";
+import { fechaDe, fechaLarga, horaDe } from "@/lib/odontologos";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -85,6 +94,18 @@ function DentistAgenda() {
   // Cancelar una sola cita (antes solo existía «No atiendo hoy», que cancela todas las del día)
   const [cancelarPara, setCancelarPara] = React.useState<Appointment | null>(null);
   const [motivoCancelacion, setMotivoCancelacion] = React.useState("");
+  // Propuestas de cambio de horario que esperan la respuesta del paciente (por id de cita)
+  const [proponerPara, setProponerPara] = React.useState<Appointment | null>(null);
+  const [propuestas, setPropuestas] = React.useState<ReadonlyMap<string, PropuestaCambio>>(
+    () => new Map(),
+  );
+  const cargarPropuestas = React.useCallback(() => {
+    propuestasApi
+      .delOdontologo()
+      .then((lista) => setPropuestas(new Map(lista.map((p) => [p.cita_id, p]))))
+      // Si el backend todavía no tiene propuestas (o falla), la agenda sigue igual sin el botón
+      .catch(() => setPropuestas(new Map()));
+  }, []);
   const [historiaPara, setHistoriaPara] = React.useState<Appointment | null>(null);
   const [historiasRegistradas, setHistoriasRegistradas] = React.useState<ReadonlySet<string>>(
     () => new Set(),
@@ -143,6 +164,10 @@ function DentistAgenda() {
       vivo = false;
     };
   }, [usuario?.rol, clavePacientes, intentoHistorias]);
+
+  React.useEffect(() => {
+    if (usuario?.rol === "ODONTOLOGO") cargarPropuestas();
+  }, [usuario?.rol, agenda, cargarPropuestas]);
 
   const iniciar = (id: string) => {
     if (!reservarOperacion(enCurso.current, id)) return false;
@@ -248,65 +273,94 @@ function DentistAgenda() {
     }
   };
 
-  const tarjeta = (appointment: Appointment) => (
-    <div className="space-y-1">
-      <p className="font-semibold text-sm">{appointment.patient}</p>
-      <p className="text-xs text-muted-foreground">{appointment.service}</p>
-      <div className="flex items-center justify-between gap-2 pt-2">
-        <span className="text-xs font-medium">S/ {appointment.amount}</span>
-        <Badge variant="outline" className="h-5 text-xs">
-          {statusLabel[appointment.status]}
-        </Badge>
-      </div>
-      {appointment.status === "VERIFYING" && (
-        <Button
-          size="sm"
-          className="mt-2 w-full"
-          disabled={operandoId === appointment.id}
-          onClick={() => void confirmar(appointment)}
-        >
-          {operandoId === appointment.id && <Loader2 className="size-4 animate-spin" />}
-          Confirmar cita
-        </Button>
-      )}
-      {puedeCancelarCita(appointment.status, appointment.inicio, Date.now()) && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-2 w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          disabled={operandoId === appointment.id}
-          onClick={() => abrirCancelacion(appointment)}
-        >
-          <CalendarX2 className="size-4" />
-          Cancelar cita
-        </Button>
-      )}
-      <AccionesCitaDentista
-        cita={appointment}
-        historiaRegistrada={historiasRegistradas.has(appointment.id)}
-        historiaCerrada={historiasCerradas.has(appointment.id)}
-        puedeComprobarHistoria={puedeComprobar(appointment)}
-        operando={operandoId === appointment.id}
-        onAtender={() => void atender(appointment)}
-        onInasistencia={() => setAusenciaPara(appointment)}
-        onRegistrar={() => {
-          if (accionesDe(appointment).registrarHistoria) setHistoriaPara(appointment);
-        }}
-      />
-      {/* Igual que la app: desde una cita atendida se abre la ficha del paciente con sus historias
-          y las citas que faltan documentar (DISP02-O07). */}
-      {appointment.status === "COMPLETED" && idPacienteConsultable(appointment.patientId) && (
-        <Button asChild variant="outline" size="sm" className="mt-2 w-full">
-          <Link
-            to="/dentist/historial/$pacienteId"
-            params={{ pacienteId: (appointment.patientId ?? "").trim() }}
+  const tarjeta = (appointment: Appointment) => {
+    const propuesta = propuestas.get(appointment.id);
+    return (
+      <div className="space-y-1">
+        <p className="font-semibold text-sm">{appointment.patient}</p>
+        <p className="text-xs text-muted-foreground">{appointment.service}</p>
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <span className="text-xs font-medium">S/ {appointment.amount}</span>
+          <Badge variant="outline" className="h-5 text-xs">
+            {statusLabel[appointment.status]}
+          </Badge>
+        </div>
+        {appointment.status === "VERIFYING" && (
+          <Button
+            size="sm"
+            className="mt-2 w-full"
+            disabled={operandoId === appointment.id}
+            onClick={() => void confirmar(appointment)}
           >
-            <FileText className="size-4" /> Historia clínica
-          </Link>
-        </Button>
-      )}
-    </div>
-  );
+            {operandoId === appointment.id && <Loader2 className="size-4 animate-spin" />}
+            Confirmar cita
+          </Button>
+        )}
+        {propuesta && (
+          <p className="mt-2 flex items-start gap-1.5 rounded-md bg-warning/15 px-2 py-1.5 text-xs font-medium text-foreground">
+            <CalendarClock className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              Cambio propuesto · esperando a {appointment.patient.split(" ")[0]} hasta el{" "}
+              {fechaLarga(fechaDe(propuesta.vence_en))}, {horaDe(propuesta.vence_en)}
+            </span>
+          </p>
+        )}
+        {puedeProponerCambio(
+          appointment.status,
+          appointment.inicio,
+          Date.now(),
+          propuesta !== undefined,
+        ) && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-2 w-full"
+            disabled={operandoId === appointment.id}
+            onClick={() => setProponerPara(appointment)}
+          >
+            <CalendarClock className="size-4" />
+            Proponer otro horario
+          </Button>
+        )}
+        {puedeCancelarCita(appointment.status, appointment.inicio, Date.now()) && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-2 w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            disabled={operandoId === appointment.id}
+            onClick={() => abrirCancelacion(appointment)}
+          >
+            <CalendarX2 className="size-4" />
+            Cancelar cita
+          </Button>
+        )}
+        <AccionesCitaDentista
+          cita={appointment}
+          historiaRegistrada={historiasRegistradas.has(appointment.id)}
+          historiaCerrada={historiasCerradas.has(appointment.id)}
+          puedeComprobarHistoria={puedeComprobar(appointment)}
+          operando={operandoId === appointment.id}
+          onAtender={() => void atender(appointment)}
+          onInasistencia={() => setAusenciaPara(appointment)}
+          onRegistrar={() => {
+            if (accionesDe(appointment).registrarHistoria) setHistoriaPara(appointment);
+          }}
+        />
+        {/* Igual que la app: desde una cita atendida se abre la ficha del paciente con sus historias
+          y las citas que faltan documentar (DISP02-O07). */}
+        {appointment.status === "COMPLETED" && idPacienteConsultable(appointment.patientId) && (
+          <Button asChild variant="outline" size="sm" className="mt-2 w-full">
+            <Link
+              to="/dentist/historial/$pacienteId"
+              params={{ pacienteId: (appointment.patientId ?? "").trim() }}
+            >
+              <FileText className="size-4" /> Historia clínica
+            </Link>
+          </Button>
+        )}
+      </div>
+    );
+  };
 
   const DayView = () => {
     const delDia = agenda
@@ -738,6 +792,12 @@ function DentistAgenda() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ProponerHorarioDialog
+        cita={proponerPara}
+        onClose={() => setProponerPara(null)}
+        onPropuesta={(p) => setPropuestas((prev) => new Map(prev).set(p.cita_id, p))}
+      />
 
       <RegistrarHistoriaDialog
         cita={historiaPara}
