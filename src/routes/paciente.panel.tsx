@@ -10,6 +10,7 @@ import {
   Loader2,
   LogIn,
   MapPin,
+  RotateCcw,
   Star,
   TrendingUp,
   XCircle,
@@ -18,6 +19,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { CargandoSesion } from "@/components/CargandoSesion";
 import { AccionesCita } from "@/components/paciente/AccionesCita";
+import { notasReprogramacion } from "@/lib/reprogramacion";
 import {
   AvisoPropuesta,
   ResponderPropuestaDialog,
@@ -193,6 +195,7 @@ function PacientePanel() {
     .filter((c) => ACTIVAS.includes(c.estado) && new Date(c.fin).getTime() > ahora)
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
   const historial = citas.filter((c) => !proximas.includes(c));
+  const notas = notasReprogramacion(citas);
   const atendidas = citas.filter((c) => c.estado === "COMPLETADA").length;
   const inasistenciasEnCitas = citas.filter((c) => c.estado === "INASISTENCIA_PENALIZADA").length;
   const cancelacionesTardias = citas.filter((c) => c.estado === "CANCELADA_SIN_REEMBOLSO").length;
@@ -351,6 +354,7 @@ function PacientePanel() {
                       cita={c}
                       resaltada={c.id === citaResaltada}
                       propuesta={propuestas.get(c.id)}
+                      nota={notas.get(c.id)}
                       onVerPropuesta={setAResponder}
                       onCambio={() => setRecargar((n) => n + 1)}
                       onCancelada={(actualizada) =>
@@ -477,6 +481,11 @@ function PacientePanel() {
                         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                           <span className="text-muted-foreground">
                             {fechaLarga(fechaDe(c.inicio))} · {horaDe(c.inicio)}
+                            {notas.has(c.id) && (
+                              <span className="block text-xs font-medium text-primary">
+                                {notas.get(c.id)}
+                              </span>
+                            )}
                           </span>
                           <span className="font-medium">{soles(Number(c.precio))}</span>
                         </div>
@@ -513,6 +522,11 @@ function PacientePanel() {
                             <TableCell className="text-sm">{c.servicio.titulo}</TableCell>
                             <TableCell className="text-sm text-muted-foreground">
                               {fechaLarga(fechaDe(c.inicio))} · {horaDe(c.inicio)}
+                              {notas.has(c.id) && (
+                                <span className="block text-xs font-medium text-primary">
+                                  {notas.get(c.id)}
+                                </span>
+                              )}
                             </TableCell>
                             <TableCell className="text-sm font-medium">
                               {soles(Number(c.precio))}
@@ -552,6 +566,7 @@ function CitaProxima({
   cita,
   resaltada = false,
   propuesta,
+  nota,
   onVerPropuesta,
   onCancelada,
   onCambio,
@@ -559,6 +574,8 @@ function CitaProxima({
   cita: Cita;
   /** Propuesta de cambio del odontólogo que espera tu respuesta. */
   propuesta?: PropuestaCambio | undefined;
+  /** "Reprogramada desde el…" si esta cita nació de mover otra. */
+  nota?: string | undefined;
   onVerPropuesta: (p: PropuestaCambio) => void;
   /** Llega desde «Ver detalles de la cita» tras pagar: se marca y se desplaza hasta ella (OBS-05). */
   resaltada?: boolean;
@@ -614,6 +631,12 @@ function CitaProxima({
             <span>{primeraMayuscula(fechaLarga(fechaDe(cita.inicio)))}</span> ·{" "}
             {horaDe(cita.inicio)}
           </p>
+          {nota && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-primary">
+              <RotateCcw className="size-3.5" />
+              {nota}
+            </p>
+          )}
           {(cita.odontologo.consultorio || cita.odontologo.direccion) && (
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
               <MapPin className="size-4" />
