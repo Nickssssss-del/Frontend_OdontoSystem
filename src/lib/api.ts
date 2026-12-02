@@ -183,13 +183,32 @@ async function renovarToken(): Promise<boolean> {
       return true;
     } catch (e) {
       // Sin red (status 0) no se cierra la sesión: el refresh token sigue siendo válido.
-      if (!(e instanceof ApiError && e.status === 0)) guardarSesion(null);
+      if (e instanceof ApiError && e.status === 0) return false;
+      // Otra pestaña pudo renovar con este mismo token un instante antes (el backend lo rechaza sin cerrar
+      // las demás sesiones): si aparece una sesión nueva guardada, se usa esa en vez de cerrar la sesión.
+      if (await otraPestanaRenovo(sesion.refresh_token)) return true;
+      guardarSesion(null);
       return false;
     } finally {
       renovacionEnCurso = null;
     }
   })();
   return renovacionEnCurso;
+}
+
+/** Cuánto se espera a que otra pestaña termine de guardar la sesión que acaba de renovar. */
+const ESPERA_OTRA_PESTANA_MS = 2000;
+const PASO_ESPERA_MS = 200;
+
+/** true si en el navegador ya hay una sesión con un refresh token distinto al que se usó (la renovó otra pestaña). */
+async function otraPestanaRenovo(refreshUsado: string): Promise<boolean> {
+  const limite = Date.now() + ESPERA_OTRA_PESTANA_MS;
+  for (;;) {
+    const actual = leerSesion()?.refresh_token;
+    if (actual && actual !== refreshUsado) return true;
+    if (Date.now() >= limite) return false;
+    await new Promise((listo) => setTimeout(listo, PASO_ESPERA_MS));
+  }
 }
 
 /** Traduce una respuesta fallida del backend en un ApiError con mensaje legible. */
