@@ -3,6 +3,7 @@ import { ApiError, rutaHistoriasDePaciente } from "@/lib/api";
 import { detalleDeError } from "@/components/perfil/perfilUtils";
 import type { Appointment } from "@/lib/app-state-types";
 import {
+  puedeCancelarCita,
   accionesDeCita,
   cuerpoHistoria,
   decisionInasistencia,
@@ -489,5 +490,31 @@ describe("DISP02-O07: registrar historia aunque falle la consulta", () => {
     expect(detalleDeError(new ApiError(403, "No"), "x")).toContain("(HTTP 403)");
     expect(detalleDeError(new ApiError(0, "Sin red"), "x")).toBe("Sin red (sin conexión)");
     expect(detalleDeError(new Error("x"), "por defecto")).toBe("por defecto");
+  });
+});
+
+describe("agenda: cancelar una sola cita (odontólogo)", () => {
+  const ahora = Date.parse("2026-12-02T10:00:00-05:00");
+  const despues = "2026-12-02T11:30:00-05:00";
+  const antes = "2026-12-02T09:30:00-05:00";
+
+  it("se puede cancelar una cita por confirmar o confirmada que todavía no empieza", () => {
+    expect(puedeCancelarCita("VERIFYING", despues, ahora)).toBe(true);
+    expect(puedeCancelarCita("CONFIRMED", despues, ahora)).toBe(true);
+  });
+
+  it("no se puede cancelar una cita que ya empezó (el backend responde 409)", () => {
+    expect(puedeCancelarCita("CONFIRMED", antes, ahora)).toBe(false);
+    expect(puedeCancelarCita("CONFIRMED", "2026-12-02T10:00:00-05:00", ahora)).toBe(false);
+  });
+
+  it("no se ofrece en citas canceladas, atendidas, con inasistencia o sin pagar", () => {
+    for (const estado of ["CANCELLED", "COMPLETED", "NO_SHOW", "PENDING_PAYMENT"] as const) {
+      expect(puedeCancelarCita(estado, despues, ahora)).toBe(false);
+    }
+  });
+
+  it("si la fecha de inicio no es válida, no se ofrece", () => {
+    expect(puedeCancelarCita("CONFIRMED", "", ahora)).toBe(false);
   });
 });

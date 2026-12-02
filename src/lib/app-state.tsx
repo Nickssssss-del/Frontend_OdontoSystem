@@ -73,6 +73,8 @@ type Ctx = {
   recargarCitas: () => Promise<void>;
   /** Acciones del odontólogo sobre una cita (llaman al backend y recargan la agenda). */
   confirmarCita: (id: string) => Promise<void>;
+  /** Cancela una sola cita (con devolución del depósito); el paciente recibe correo y push. */
+  cancelarCitaDentista: (id: string, motivo?: string) => Promise<Appointment>;
   completarCita: (id: string) => Promise<Appointment>;
   marcarInasistencia: (id: string) => Promise<Appointment>;
   /** El backend no maneja comprobantes manuales (pasarela simulada): aprobar = confirmar la cita. */
@@ -263,6 +265,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setAgenda((lista) => fusionarCita(lista, actualizada, id));
         setAppointments((lista) => fusionarCita(lista, actualizada, id));
       }, "No se pudo confirmar la cita"),
+    cancelarCitaDentista: (id, motivo) =>
+      accionCita(async () => {
+        const cita = await citasApi.cancelar(id, motivo?.trim() || undefined);
+        const actualizada = citaAAppointment(cita);
+        setAgenda((lista) => fusionarCita(lista, actualizada, id));
+        setAppointments((lista) => fusionarCita(lista, actualizada, id));
+        return actualizada;
+      }, "No se pudo cancelar la cita"),
     completarCita: (id) =>
       accionCita(async () => {
         const cita = await agendaApi.completar(id);
