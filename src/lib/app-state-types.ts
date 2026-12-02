@@ -41,6 +41,8 @@ export type Appointment = {
   /** Inicio real de la cita (ISO con zona). Sirve para saber si ya se puede atender. */
   inicio: string;
   service: string;
+  /** Id del servicio: para pedir horarios libres al proponer un cambio de horario. */
+  serviceId?: string | undefined;
   amount: number;
   status: AppointmentStatus;
   note?: string;
@@ -108,7 +110,7 @@ export function citaAAppointment(
     paciente?: { nombre: string; id: string; telefono?: string | null; correo?: string | null };
     motivo_cancelacion?: string | null;
     inicio: string;
-    servicio: { titulo: string };
+    servicio: { titulo: string; id?: string };
     precio: number | string;
     estado: EstadoCita;
   },
@@ -127,6 +129,7 @@ export function citaAAppointment(
     time: horaDe(c.inicio),
     inicio: c.inicio,
     service: c.servicio.titulo,
+    serviceId: c.servicio.id,
     amount: Number(c.precio),
     status: ESTADO_UI[c.estado] ?? "PENDING_PAYMENT",
     ...(nota ? { note: nota } : {}),

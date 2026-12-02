@@ -684,6 +684,61 @@ export type ResenaMia = {
   creado_en: string;
 };
 
+/**
+ * Propuesta de cambio de horario: el odontólogo no puede atender una cita y le propone al paciente de 1 a 3 horarios
+ * libres. La cita no cambia hasta que el paciente acepta uno, elige otro o cancela (con devolución completa).
+ */
+export type PropuestaCambio = {
+  id: string;
+  cita_id: string;
+  estado: "PENDIENTE" | "ACEPTADA" | "RECHAZADA" | "VENCIDA" | "ANULADA";
+  horarios: string[];
+  mensaje: string | null;
+  /** Hasta cuándo puede responder el paciente (2 h antes de la cita). */
+  vence_en: string;
+  creado_en: string;
+  inicio_actual: string;
+  odontologo_id: string;
+  odontologo: string;
+  servicio_id: string;
+  servicio: string;
+  paciente: string;
+  cita_nueva_id: string | null;
+};
+
+export const propuestasApi = {
+  /** POST /api/odontologos/yo/citas/{id}/propuesta — horarios: inicios exactos de /disponibilidad (1 a 3). */
+  proponer(citaId: string, horarios: string[], mensaje?: string): Promise<PropuestaCambio> {
+    return llamar<PropuestaCambio>(`/api/odontologos/yo/citas/${citaId}/propuesta`, {
+      method: "POST",
+      body: mensaje ? { horarios, mensaje } : { horarios },
+    });
+  },
+
+  /** GET /api/odontologos/yo/propuestas — las que esperan respuesta (para marcar la agenda). */
+  delOdontologo(): Promise<PropuestaCambio[]> {
+    return llamar<PropuestaCambio[]>("/api/odontologos/yo/propuestas");
+  },
+
+  /** GET /api/citas/mias/propuestas — las que el paciente tiene que responder. */
+  delPaciente(): Promise<PropuestaCambio[]> {
+    return llamar<PropuestaCambio[]>("/api/citas/mias/propuestas");
+  },
+
+  /** POST /api/citas/{id}/propuesta/aceptar — inicio: un horario propuesto u otro turno libre. */
+  aceptar(citaId: string, inicio: string): Promise<Cita> {
+    return llamar<Cita>(`/api/citas/${citaId}/propuesta/aceptar`, {
+      method: "POST",
+      body: { inicio },
+    });
+  },
+
+  /** POST /api/citas/{id}/propuesta/rechazar — cancela con devolución completa del depósito. */
+  rechazar(citaId: string): Promise<Cita> {
+    return llamar<Cita>(`/api/citas/${citaId}/propuesta/rechazar`, { method: "POST" });
+  },
+};
+
 export const resenasApi = {
   porResenar(): Promise<CitaPorResenar[]> {
     return llamar<CitaPorResenar[]>("/api/citas/por-resenar");
