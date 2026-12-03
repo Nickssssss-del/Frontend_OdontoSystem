@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LogoBilletera, nombreBilletera } from "@/components/pagos/LogoBilletera";
+import { TarjetaPrueba } from "@/components/pagos/TarjetaPrueba";
 import { PasarelaPago } from "@/components/PasarelaPago";
 import { SelectorTurnos } from "@/components/SelectorTurnos";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -813,50 +814,13 @@ function Agendar() {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -8 }}
-                          className="mt-4 space-y-3"
+                          className="mt-4"
                         >
-                          <div className="space-y-1.5">
-                            <Label htmlFor="cc-num">Número de tarjeta</Label>
-                            <Input
-                              id="cc-num"
-                              inputMode="numeric"
-                              defaultValue="4242 4242 4242 4242"
-                              className="rounded-xl"
-                              readOnly
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1.5">
-                              <Label htmlFor="cc-exp">Vencimiento</Label>
-                              <Input
-                                id="cc-exp"
-                                defaultValue="12/28"
-                                className="rounded-xl"
-                                readOnly
-                              />
-                            </div>
-                            <div className="space-y-1.5">
-                              <Label htmlFor="cc-cvv">CVV</Label>
-                              <Input
-                                id="cc-cvv"
-                                defaultValue="123"
-                                className="rounded-xl"
-                                readOnly
-                              />
-                            </div>
-                          </div>
-                          <p className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-                            Tarjeta de prueba del sandbox. El cargo de {soles(deposito)} es
-                            simulado: no escribas datos de una tarjeta real.
-                          </p>
-                          <Button
-                            disabled={enviando}
-                            onClick={() => pagar("TARJETA")}
-                            className="w-full rounded-full"
-                          >
-                            {enviando && <Loader2 className="size-4 animate-spin" />}
-                            {enviando ? "Procesando pago…" : `Pagar ${soles(deposito)} y confirmar`}
-                          </Button>
+                          <TarjetaPrueba
+                            monto={soles(deposito)}
+                            enviando={enviando}
+                            onPagar={() => void pagar("TARJETA")}
+                          />
                         </motion.div>
                       )}
                     </AnimatePresence>
