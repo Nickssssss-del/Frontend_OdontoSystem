@@ -584,6 +584,8 @@ export type Cita = {
   servicio: { id: string; titulo: string };
   /** Si nació de una reprogramación: la cita original (que quedó REPROGRAMADA). */
   cita_origen_id?: string | null;
+  /** true si nació de un cambio que propuso el odontólogo y el paciente aceptó: no gasta su reprogramación. */
+  cambio_por_propuesta?: boolean;
 };
 
 export type MetodoPago = "TARJETA" | "YAPE" | "PLIN";

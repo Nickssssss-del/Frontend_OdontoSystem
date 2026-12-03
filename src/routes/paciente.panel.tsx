@@ -355,6 +355,7 @@ function PacientePanel() {
                       resaltada={c.id === citaResaltada}
                       propuesta={propuestas.get(c.id)}
                       nota={notas.get(c.id)}
+                      citas={citas}
                       onVerPropuesta={setAResponder}
                       onCambio={() => setRecargar((n) => n + 1)}
                       onCancelada={(actualizada) =>
@@ -491,6 +492,7 @@ function PacientePanel() {
                         </div>
                         <div className="mt-3">
                           <AccionesCita
+                            citas={citas}
                             cita={c}
                             onCambio={() => setRecargar((n) => n + 1)}
                             yaResenada={
@@ -538,6 +540,7 @@ function PacientePanel() {
                             </TableCell>
                             <TableCell className="min-w-[14rem]">
                               <AccionesCita
+                                citas={citas}
                                 cita={c}
                                 onCambio={() => setRecargar((n) => n + 1)}
                                 yaResenada={
@@ -567,6 +570,7 @@ function CitaProxima({
   resaltada = false,
   propuesta,
   nota,
+  citas,
   onVerPropuesta,
   onCancelada,
   onCambio,
@@ -576,6 +580,8 @@ function CitaProxima({
   propuesta?: PropuestaCambio | undefined;
   /** "Reprogramada desde el…" si esta cita nació de mover otra. */
   nota?: string | undefined;
+  /** Todas las citas del paciente (para las reglas de reprogramación). */
+  citas: readonly Cita[];
   onVerPropuesta: (p: PropuestaCambio) => void;
   /** Llega desde «Ver detalles de la cita» tras pagar: se marca y se desplaza hasta ella (OBS-05). */
   resaltada?: boolean;
@@ -682,7 +688,7 @@ function CitaProxima({
 
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
 
-      <AccionesCita cita={cita} onCambio={onCambio} sinCancelar />
+      <AccionesCita cita={cita} citas={citas} onCambio={onCambio} sinCancelar />
 
       <div className="mt-3 border-t border-border pt-3">
         {!confirmando ? (
