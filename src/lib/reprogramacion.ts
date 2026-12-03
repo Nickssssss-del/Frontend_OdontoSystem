@@ -20,3 +20,19 @@ export function notasReprogramacion(citas: readonly Cita[]): Map<string, string>
   }
   return notas;
 }
+
+/**
+ * Cuántas veces el paciente ya reprogramó esta cita, recorriendo la cadena original → nueva. Los cambios que propuso
+ * el odontólogo y el paciente aceptó no cuentan (igual que el backend). Si falta un eslabón en la lista, se cuenta:
+ * mejor no mostrar el botón que mostrar uno que el backend rechace.
+ */
+export function reprogramacionesUsadas(cita: Cita, citas: readonly Cita[] = []): number {
+  const porId = new Map(citas.map((c) => [c.id, c]));
+  let usadas = 0;
+  let actual: Cita | undefined = cita;
+  for (let pasos = 0; actual?.cita_origen_id && pasos < 50; pasos++) {
+    if (!actual.cambio_por_propuesta) usadas++;
+    actual = porId.get(actual.cita_origen_id);
+  }
+  return usadas;
+}
