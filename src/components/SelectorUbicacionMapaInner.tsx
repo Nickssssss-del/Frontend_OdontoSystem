@@ -71,6 +71,15 @@ function CentradorMapa({ destino }: { destino?: Coordenadas | null | undefined }
     }
   }, [destino, map]);
 
+  // Si el mapa se desmonta a mitad de una animación (por ejemplo, al cambiar de página), Leaflet sigue moviendo un
+  // mapa que ya no existe y lanza «Cannot read properties of undefined (reading '_leaflet_pos')». Se detiene al salir.
+  React.useEffect(
+    () => () => {
+      map.stop();
+    },
+    [map],
+  );
+
   return null;
 }
 

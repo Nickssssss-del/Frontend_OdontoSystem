@@ -56,6 +56,15 @@ export function UbicacionUsuarioCapa({ posicion, enfocar, puntosReferencia = [] 
     }
   }, [enfocar, posicion, map]);
 
+  // Si el mapa se desmonta a mitad de una animación (por ejemplo, al cambiar de página), Leaflet sigue moviendo un
+  // mapa que ya no existe y lanza «Cannot read properties of undefined (reading '_leaflet_pos')». Se detiene al salir.
+  React.useEffect(
+    () => () => {
+      map.stop();
+    },
+    [map],
+  );
+
   if (!posicion) return null;
   const centro: [number, number] = [posicion.lat, posicion.lng];
   return (
