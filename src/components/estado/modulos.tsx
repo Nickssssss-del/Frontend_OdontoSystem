@@ -705,7 +705,7 @@ export function SeccionWeb({ d }: { d: EstadoWeb }) {
         </Tarjeta>
         <Tarjeta
           titulo="Versiones de la app instaladas"
-          subtitulo="Celulares registrados según la versión que tienen."
+          subtitulo="Celulares que abrieron la app en los últimos 30 días, según la versión que tienen."
         >
           {conVersiones ? (
             <div className="flex flex-col gap-3">
@@ -722,7 +722,8 @@ export function SeccionWeb({ d }: { d: EstadoWeb }) {
             </div>
           ) : (
             <p className="m-0 text-sm text-panel-texto/85">
-              La app todavía no envía su versión al registrarse; cuando lo haga, aparecerá aquí.
+              Ningún celular abrió la app en los últimos 30 días. Cada celular aparece aquí cuando
+              abre la app.
             </p>
           )}
         </Tarjeta>
